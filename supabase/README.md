@@ -1,5 +1,11 @@
 # Deploy private progress sync
 
+## 64-week course upgrade
+
+After the original progress migration, apply [the calendar migration](migrations/202701010003_curriculum.sql) in the same project. It changes the existing save validator and preserves the table, access rules, ownership and version checks. Run [the rollback test](tests/curriculum.sql) and the isolation checks below. No existing learner records need to be rewritten.
+
+The course identifier stays at v1. Slots 1–48 keep their original meanings. Slots 49–64 are 03A, 04A, 05A, 06A, 06B, 10A, 14A, 18A, 22A, 24A, 27A, 28A, 28B, 29A, 30A and 41A. The display order is independent of these indices. The browser accepts a legacy snapshot and appends empty weeks in memory. The first deliberate edit saves the expanded snapshot. A stale 48-week client cannot replace an expanded record. Refresh older tabs after saving pending work. A legacy backup import keeps added-week progress intact. Tutor records remain separate.
+
 GitHub Pages serves the public tracker, guide and labs. Signing in is optional. Supabase Auth handles GitHub OAuth and Postgres stores each learner’s start date, checkmarks and notes. Course access and guest tracking work without a backend.
 
 ## Tutor pilot

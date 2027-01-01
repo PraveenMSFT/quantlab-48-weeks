@@ -1,7 +1,16 @@
 "use strict";
 (() => {
   const byId = id => document.getElementById(id);
-  const weeks = window.QUANTLAB;
+  // n is the permanent storage slot. order is the chronological position.
+  const slots = window.QUANTLAB;
+  const weeks = [...slots].sort((a,b) => a.order-b.order);
+  const totalSessions = weeks.length * 5;
+  const ids = new Map(weeks.map(w => [w.id,w.n]));
+  if (slots.length!==64 || ids.size!==64 || slots.some((w,i) =>
+      w.n!==i+1 || w.id!==window.QuantMerge.weekID(w.n) || weeks[w.order-1]!==w)) {
+    byId("detail").textContent = "Course update incomplete. Reload before editing progress.";
+    return;
+  }
   const pad = n => String(n).padStart(2, "0");
   const repo = "https://github.com/PraveenMSFT/quantlab-48-weeks";
   const key = "quantlab-48-weeks:v1";
@@ -57,8 +66,8 @@
   const count = n => checks(n).slice(0,5).filter(Boolean).length;
   const firstOpen = () => weeks.find(w => state(w.n)!=="done")?.n || 48;
   function hashWeek() {
-    const n = Number(location.hash.match(/^#week-(\d\d?)$/)?.[1]);
-    return weeks[n-1] ? n : firstOpen();
+    const raw=location.hash.match(/^#week-(\d{1,2})([AB]?)$/i);
+    return raw && ids.get(pad(raw[1])+raw[2].toUpperCase()) || firstOpen();
   }
   let selected = hashWeek();
   function list() {
@@ -66,19 +75,19 @@
     const filter = byId("filter").value;
     const shown = weeks.filter(w => {
       const s = state(w.n);
-      const fields = [pad(w.n), "week "+w.n, "week "+pad(w.n), w.title,w.block,w.lab,w.goal,...w.extra,
+      const fields = [w.id, "W"+w.id, "week "+w.id, w.n<=48?"week "+w.n:"practice", w.applied, ...w.refs.map(r=>r.name+" "+r.kind+" "+r.source), w.title,w.block,w.lab,w.goal,...w.extra,
         ...w.days.map(d=>[d.title,d.section,d.task,d.source].join(" "))];
-      return (filter==="all" || filter===s || (filter==="open" && s!=="done"))
+      return (filter==="all" || (filter==="practice" && w.n>48) || filter===s || (filter==="open" && s!=="done"))
         && fields.join(" ").toLowerCase().includes(find);
     });
-    byId("matches").textContent = shown.length + " / 48";
+    byId("matches").textContent = shown.length + " / "+weeks.length;
     const panel = byId("weeklist");
     const top = panel.scrollTop;
     panel.innerHTML = shown.map((w,i) => {
       const s = state(w.n), active = w.n===selected;
       const group = w.group===shown[i-1]?.group ? "" : '<div class="sectionname">'+escape(w.block)+'</div>';
       return group+'<button class="wk '+s+(active?' active':'')+'" data-week="'+w.n+'" aria-current="'+active+
-        '"><span>'+pad(w.n)+'</span><span>'+escape(w.title)+'</span><span aria-label="'+
+        '"><span>'+w.id+'</span><span>'+escape(w.title)+'</span><span aria-label="'+
         ({progress:"In progress",open:"Unstarted",done:"Completed"})[s]+'">'+
         ({done:"✓",progress:"◐",open:"○"})[s]+'</span></button>';
     }).join("") || '<p class="sectionname">No matches. Try a different topic or filter.</p>';
@@ -89,15 +98,15 @@
     byId("timeline").innerHTML = weeks.map(w => {
       const n = w.n, s = state(n);
       total += count(n); complete += Number(s==="done"); labs += Number(checks(n)[5]);
-      const tip = "Week "+pad(n)+" · "+escape(w.title)+" · "+count(n)+"/5 sessions"+(checks(n)[5]?" · Lab complete":"");
+      const tip = "Week "+w.id+" · "+escape(w.title)+" · "+count(n)+"/5 sessions"+(checks(n)[5]?" · Lab complete":"");
       return '<button class="'+s+(n===selected?' active':'')+'" data-week="'+n+'" title="'+tip+
         '" aria-label="'+tip+'" aria-current="'+(n===selected)+'"></button>';
     }).join("");
-    const percentage = (total/240*100).toFixed(1).replace(/\.0$/,"")+"%";
+    const percentage = (total/totalSessions*100).toFixed(1).replace(/\.0$/,"")+"%";
     byId("percent").textContent = percentage;
     byId("ring").style.setProperty("--pct",percentage);
-    byId("resume").textContent = complete===48 ? "Review →" : "Continue · W"+pad(firstOpen())+" →";
-    byId("totals").innerHTML = [[total+"/240","sessions"],[complete+"/48","weeks"],[labs+"/48","labs"],[2*total,"hours"]]
+    byId("resume").textContent = complete===weeks.length ? "Review →" : "Continue · W"+slots[firstOpen()-1].id+" →";
+    byId("totals").innerHTML = [[total+"/"+totalSessions,"sessions"],[complete+"/"+weeks.length,"weeks"],[labs+"/"+weeks.length,"labs"],[2*total,"hours"]]
       .map(([num,label])=>"<span><strong>"+num+"</strong> "+label+"</span>").join("");
     if (!ready) {
       byId("percent").textContent = "—";
@@ -108,22 +117,27 @@
   }
   const dateLabel = (i,year=false) => {
     const day = new Date(data.start+"T00:00Z");
-    day.setUTCDate(day.getUTCDate()+7*(selected-1)+[0,1,3,4,5][i]);
+    day.setUTCDate(day.getUTCDate()+7*(slots[selected-1].order-1)+[0,1,3,4,5][i]);
     return day.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:year?"numeric":undefined,timeZone:"UTC"});
   };
   const link = (url,text,cls="") => '<a target="_blank" rel="noopener noreferrer" class="'+cls+'" href="'+
     escape(url)+'">'+escape(text)+' ↗</a>';
   function detail() {
-    const w=weeks[selected-1], id=pad(w.n), base="weeks/week-"+id+"/";
+    const w=slots[selected-1], id=w.id, base="weeks/week-"+id+"/";
     const check = i => '<input type="checkbox" id="check'+i+'" data-index="'+i+'"'+(checks(w.n)[i]?' checked':'')+'>';
     byId("detail").innerHTML =
-      '<div class="datehead"><div class="kicker">WEEK '+id+' &nbsp;/&nbsp; '+escape(w.block.toUpperCase())+
+      '<div class="datehead"><div class="kicker">WEEK '+id+' &nbsp;/&nbsp; '+"STEP "+w.order+" OF "+weeks.length+" &nbsp;/&nbsp; "+escape(w.block.toUpperCase())+
       '</div><span>'+dateLabel(0)+' – '+dateLabel(4,true)+'</span></div><h2 class="weekly-title">'+escape(w.title)+
       '</h2><p>'+escape(w.goal)+'</p><div class="resources">'+link(base+"week.pdf","Study PDF","action primary")+
       '<a class="action" download="QuantLab-W'+id+'.ipynb" href="'+base+'lab.ipynb">Notebook ↓</a>'+
       link(repo+"/tree/main/"+base,"Weekly folder","action")+link(base+"README.md","Local notes","action")+
       (tutor?.supports(w.n) ? '<button id="weekTutor">Socratic tutor</button>' : "")+
-      '</div><div class="rowhead"><h2>Five sessions</h2><span id="daily">'+count(w.n)+'/5 done · 2 h each</span></div>'+
+      '</div><section class="study-links" aria-label="Applied exercise"><div class="rowhead"><h2>'+
+      (w.n>48?'Practice lab':'Applied exercise')+'</h2>'+link("guide/sources.html#W"+id,"Source index")+
+      '</div><p>'+escape(w.applied)+'</p><div class="sourcecards">'+
+      w.refs.map((r,j)=>'<a rel="noopener noreferrer" target="_blank" href="'+escape(r.url)+'"><small>'+
+        (j===0?"Start here · ":"")+escape(r.kind)+'</small><b>'+escape(r.name)+' ↗</b><span>'+escape(r.source)+'</span></a>').join("")+
+      '</div><p class="pass">'+escape(w.evidence)+'</p></section><div class="rowhead"><h2>Five sessions</h2><span id="daily">'+count(w.n)+'/5 done · 2 h each</span></div>'+
       w.days.map((d,i)=>'<div class="session'+(checks(w.n)[i]?' finished':'')+'">'+check(i)+
         '<div class="day">'+d.day.slice(0,3)+'<span>'+dateLabel(i)+'</span></div><div class="body"><label for="check'+i+'">'+
         escape(d.title)+'</label><p>'+escape(d.task)+'</p>'+link(d.url,d.source+" · "+d.section)+'</div></div>').join("")+
@@ -131,8 +145,8 @@
       '</label></div><p>'+escape(w.proof)+'</p>'+link(repo+"/blob/main/"+base+"lab.ipynb","Preview notebook")+
       w.extra.map(file=>link(base+file,file)).join("")+(w.worked?link("guide/QuantLab.pdf#page="+w.worked,"Worked example"):"")+
       '</div><label for="notes"><b>My notes</b></label><textarea id="notes" maxlength="10000" placeholder="What did you test? What would change your conclusion?"></textarea>'+
-      '<div class="navweek"><button data-week="'+(w.n-1)+'" '+(w.n===1?"disabled":"")+'>← Previous</button>'+
-      '<span class="count">'+id+' / 48</span><button data-week="'+(w.n+1)+'" '+(w.n===48?"disabled":"")+'>Next →</button></div>';
+      '<div class="navweek"><button data-week="'+(weeks[w.order-2]?.n||0)+'" '+(w.order===1?"disabled":"")+'>← Previous</button>'+
+      '<span class="count">'+w.order+' / '+weeks.length+'</span><button data-week="'+(weeks[w.order]?.n||0)+'" '+(w.order===weeks.length?"disabled":"")+'>Next →</button></div>';
     tutor?.select(w.n);
     byId("notes").value = data.weeks[w.n-1].notes;
     byId("notes").oninput = e => {data.weeks[w.n-1].notes=e.target.value;save();};
@@ -155,8 +169,8 @@
     if (scroll) byId("detail").scrollIntoView({block:"start"});
   }
   function go(n) {
-    if (!weeks[n-1]) return;
-    const hash="#week-"+pad(n);
+    if (!slots[n-1]) return;
+    const hash="#week-"+slots[n-1].id;
     if (location.hash===hash) render(true); else location.hash=hash;
   }
   document.addEventListener("click",e => {
@@ -190,11 +204,15 @@
     if (!file || !ready || loading) return;
     const target = account;
     try {
-      if (file.size>4000000) throw Error("Unexpected backup size.");
-      const backup=validate(JSON.parse(await file.text()));
+      if (file.size>5000000) throw Error("Unexpected backup size.");
+      const raw=JSON.parse(await file.text());
+      const backup=validate(raw);
       if (target !== account || !ready || loading) return;
       const where = account ? "in the cloud for @" + account.login : "in this browser";
-      if (!confirm("Replace all progress and notes " + where + " with this backup?")) return;
+      const legacy=raw.weeks.length===48;
+      if (!confirm("Replace "+(legacy?"the original 48 weeks and date ":"all progress and notes ") + where +
+          " with this backup?"+(legacy?" Your added weeks will be retained.":""))) return;
+      if (legacy) backup.weeks.splice(48,16,...validate(data).weeks.slice(48));
       data=backup; if (!account) safeToSave=true;
       save();byId("start").value=data.start;render();
       status("Progress restored.");

@@ -13,7 +13,7 @@ const tutor = require("../assets/tutor/learning.js");
 const read = name => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
 const html = read("index.html");
 const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)]
-  .map(([, filename]) => new vm.Script(read(filename), { filename }));
+  .map(([, filename]) => new vm.Script(read(filename.split("?")[0]), { filename }));
 const home = "https://praveenmsft.github.io/quantlab-48-weeks/";
 const progress = tracker.empty();
 progress.weeks[2].notes = "existing private course text";

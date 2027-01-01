@@ -15,7 +15,13 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-WEEKS = range(1, 49)
+WEEKS = sorted([f"{i:02}" for i in range(1, 49)] +
+               "03A 04A 05A 06A 06B 10A 14A 18A 22A 24A 27A 28A 28B 29A 30A 41A".split())
+
+
+def week_code(value):
+    code = value.upper().removeprefix("W")
+    return code.zfill(2) if code.isdecimal() else code
 
 
 def offline(event, args):
@@ -70,7 +76,7 @@ def inspect_notebook(week, path):
             continue
         if kind != "code":
             continue
-        filename = f"week-{week:02}/lab.ipynb cell {number}"
+        filename = f"week-{week}/lab.ipynb cell {number}"
         tree = ast.parse(source, filename)
         # Only count the supplied check cells, not the student's own assertions.
         grader = "Pending" in source and any(isinstance(n, ast.Assert) for n in ast.walk(tree))
@@ -113,11 +119,11 @@ def summary(stats, run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--week", type=int, metavar="N", help="Check one week (1 to 48)")
+    parser.add_argument("--week", type=week_code, metavar="ID", help="Week code, e.g. 6 or 06B")
     parser.add_argument("--run", action="store_true", help="Run trusted notebook cells in order")
     args = parser.parse_args()
     if args.week is not None and args.week not in WEEKS:
-        parser.error("--week must be between 1 and 48")
+        parser.error("Choose one of: " + ", ".join(WEEKS))
     if args.run:
         if not __debug__:
             parser.error("Disable Python optimisation so exercise assertions are active")
@@ -126,15 +132,15 @@ def main():
     totals = Counter()
     failed = 0
     for week in selected:
-        path = ROOT / "weeks" / f"week-{week:02}" / "lab.ipynb"
+        path = ROOT / "weeks" / f"week-{week}" / "lab.ipynb"
         try:
             programs, stats = inspect_notebook(week, path)
             if args.run:
                 execute(programs, stats)
-            print(f"W{week:02}  {summary(stats, args.run)}")
+            print(f"W{week}  {summary(stats, args.run)}")
             totals.update(stats)
         except Exception as error:
-            print(f"W{week:02}  ERROR  {error}", file=sys.stderr)
+            print(f"W{week}  ERROR  {error}", file=sys.stderr)
             failed += 1
     print(f"Total for {len(selected)-failed}/{len(selected)} notebooks: {summary(totals, args.run)}")
     if args.run and totals["pending"]:

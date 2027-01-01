@@ -46,9 +46,9 @@ def show(headers, rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("week", type=int, help="Week number, for example 24")
+    parser.add_argument("week", type=lambda s: s.upper().removeprefix("W").zfill(2), choices=["12","14","14A","23","24","24A","26","43"])
     week = parser.parse_args().week
-    path = ROOT / "weeks" / f"week-{week:02}" / "starter.sql"
+    path = ROOT / "weeks" / f"week-{week}" / "starter.sql"
     if not path.is_file():
         available = sorted((ROOT / "weeks").glob("week-*/starter.sql"))
         choices = ", ".join(p.parent.name.split("-")[-1] for p in available)
@@ -57,7 +57,7 @@ def main():
         headers, rows = execute(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, sqlite3.Error) as error:
         parser.error(str(error))
-    print(f"Week {week:02} / starter.sql")
+    print(f"Week {week} / starter.sql")
     show(headers, rows)
 
 

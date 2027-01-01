@@ -13,11 +13,11 @@ test("the classic browser script requires neither a server nor a module loader",
   assert.equal(window.QuantMerge.threeWay(empty(), empty(), empty()).conflicts.length, 0);
 });
 
-test("v1 starts with 48 independent weeks and 288 unchecked controls", () => {
+test("v1 starts with 64 independent weeks and 384 unchecked controls", () => {
   const a = empty();
   assert.equal(a.course, "quantlab-48-weeks:v1");
   assert.equal(a.start, "2027-01-04");
-  assert.equal(a.weeks.length, 48);
+  assert.equal(a.weeks.length, 64);
   for (const week of a.weeks) assert.deepEqual(week, { checks: Array(6).fill(false), notes: "" });
   a.weeks[0].checks[5] = true;
   assert.equal(a.weeks[1].checks[5], false);

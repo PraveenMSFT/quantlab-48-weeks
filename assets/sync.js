@@ -217,7 +217,7 @@
       }
       compare("Course start date", head.progress.start, draft.start, other.start);
       draft.weeks.forEach((week, i) => {
-        compare("Week " + String(i+1).padStart(2,"0") + " notes",
+        compare("Week " + merge.weekID(i+1) + " notes",
           head.progress.weeks[i].notes, week.notes, other.weeks[i].notes);
       });
       return values;

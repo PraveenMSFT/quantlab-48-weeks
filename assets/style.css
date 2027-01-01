@@ -31,7 +31,7 @@ h2{font-size:18px;letter-spacing:-.3px}
 #ring b{display:grid;place-items:center;font:700 21px Consolas,monospace;border-radius:50%;background:var(--bg);height:74px;width:74px}
 .primary,a.primary{color:white;background:var(--pine);border-color:var(--pine);padding:10px 17px}
 button.primary:hover:not(:disabled),a.primary:hover{background:var(--ink)}
-#timeline{display:grid;grid-template-columns:repeat(48,1fr);gap:4px}
+#timeline{display:grid;grid-template-columns:repeat(32,1fr);gap:4px}
 #timeline button{padding:0;border:none;width:100%;border-radius:3px;height:20px;background:#dce5dd}
 #timeline .progress,.legend span:nth-child(2) i{background:var(--amber)}
 #timeline .done,.legend span:nth-child(3) i{background:var(--pine)}
@@ -50,7 +50,7 @@ input[type=search],select,input[type=date],textarea{width:100%;font-size:14px}
 input[type=search],select{padding:8px 11px;margin-bottom:9px}
 #weeklist{max-height:clamp(280px,calc(100vh - 220px),770px);overflow:auto;padding-bottom:16px;scrollbar-width:thin}
 .sectionname{padding:13px 8px 6px;font-size:11px;letter-spacing:.35px;text-transform:uppercase;color:var(--muted)}
-.wk{display:grid;align-items:start;grid-template-columns:24px 1fr 19px;gap:7px;padding:11px 9px;width:100%;border:0;background:white;text-align:left;line-height:1.35;font-weight:500;font-size:14px}
+.wk{display:grid;align-items:start;grid-template-columns:34px 1fr 19px;gap:7px;padding:11px 9px;width:100%;border:0;background:white;text-align:left;line-height:1.35;font-weight:500;font-size:14px}
 .wk.active{background:var(--pale);color:var(--pine);font-weight:650}
 .wk span:first-child{font:700 14px/1.3 Consolas,monospace;color:var(--muted)}
 .wk span:last-child{color:#96aaa2;line-height:1.3}
@@ -118,3 +118,15 @@ footer.container{color:var(--muted);padding:28px 0 40px;font-size:13px}
 @media(max-width:940px){.grid{grid-template-columns:248px minmax(0,1fr);gap:14px}article{padding:21px}.session{grid-template-columns:22px 1fr;gap:4px 10px}.session .body{grid-column:2}.day span{display:inline;padding-left:10px}.numbers{gap:10px}.completion{gap:12px}.weekly-title{font-size:28px}}
 @media(max-width:760px){.container{width:92%}.bar{padding:12px 0;flex-wrap:wrap;gap:10px}.brand{font-size:20px}nav{font-size:12px;gap:13px;flex-wrap:wrap}nav button{font-size:12px;padding:5px 9px}.grid{display:flex;flex-direction:column}aside{position:static;width:100%;padding:13px}#weeklist{max-height:165px}article{width:100%;padding:18px}.summary{padding:21px 0 17px;gap:12px;align-items:flex-start}.completion{flex-direction:column;align-items:flex-end;gap:9px}#resume{font-size:12px;padding:7px 9px;white-space:nowrap}.numbers{font-size:13px;gap:3px 11px}.numbers strong{font-size:14px}.kicker{font-size:10px}.legend{flex-wrap:wrap;gap:5px 15px;margin-bottom:15px}#saved{margin-left:0}.weekly-title{font-size:26px}.datehead{display:block}.session .body{min-width:0;overflow-wrap:anywhere}h1{font-size:33px}.action,a.primary{padding:8px 11px;font-size:13px}#timeline{grid-template-columns:repeat(16,1fr);gap:5px}#ring{width:70px;height:70px}#ring b{width:57px;height:57px;font-size:17px}.labbox{padding:15px}.sectionname{font-size:10.5px}button{touch-action:manipulation}}
 @media print{aside,nav,#backup,#timeline,.legend,.navweek,footer,.completion{display:none}article,.grid{display:block;border:none;padding:0}.bar{min-height:0;color:var(--ink)}.session{break-inside:avoid}}
+
+.planline{font-size:14px;color:#48645d;margin:0 0 12px}
+.study-links{margin:20px 0 22px;padding:17px 18px;background:#f0f6ef;border-radius:13px;border:1px solid #dce7de}
+.study-links .rowhead{margin:0 0 10px;gap:6px;flex-wrap:wrap}
+.study-links p{font-size:14px;line-height:1.5;margin:9px 0}
+.study-links .pass{font-weight:550;color:#215348;margin:12px 0 0}
+.sourcecards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.sourcecards a{display:flex;align-items:flex-start;flex-direction:column;gap:4px;padding:11px 13px;border:1px solid #d0e3d7;border-radius:9px;background:white;color:#075b49;text-decoration:none;overflow-wrap:anywhere;font-size:14px;line-height:1.36}
+.sourcecards a:hover,.sourcecards a:focus-visible{border-color:#13735a;box-shadow:0 2px 8px #12353111}
+.sourcecards a small{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.sourcecards a span{color:#536d66;font-size:12px}
+@media(max-width:580px){.sourcecards{grid-template-columns:1fr}.study-links{padding:13px}.planline{font-size:12px}}

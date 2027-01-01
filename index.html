@@ -7,13 +7,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123531">
 <title>QuantLab | Study tracker</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=64">
 <link rel="stylesheet" href="assets/tutor/tutor.css">
-<script defer src="assets/course.js"></script>
-<script defer src="assets/merge.js"></script>
+<script defer src="assets/course.js?v=64"></script>
+<script defer src="assets/merge.js?v=64"></script>
 <script defer src="assets/cloud-config.js"></script>
 <script defer src="assets/account.js"></script>
-<script defer src="assets/sync.js"></script>
+<script defer src="assets/sync.js?v=64"></script>
 <script defer src="assets/tutor/learning.js"></script>
 <script defer src="assets/tutor/week-03.js"></script>
 <script defer src="assets/tutor/week-06.js"></script>
@@ -21,18 +21,18 @@
 <script defer src="assets/tutor/week-24.js"></script>
 <script defer src="assets/tutor/week-30.js"></script>
 <script defer src="assets/tutor/tutor.js"></script>
-<script defer src="assets/tracker.js"></script>
+<script defer src="assets/tracker.js?v=64"></script>
 </head>
 <body>
 <header><div class="container bar">
 <a href="#week-01" class="brand"><svg width="33" height="33" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#c5f278"/><path d="M6 22L12 12l5 6 9-11M7 26h18" fill="none" stroke="#153931" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="21" r="2" fill="#153931"/></svg>QuantLab</a>
-<nav aria-label="Course resources"><a href="guide/QuantLab.pdf" target="_blank" rel="noopener">Study guide ↗</a><a href="https://github.com/PraveenMSFT/quantlab-48-weeks" target="_blank" rel="noopener">GitHub ↗</a><button id="openTutor" hidden>Socratic tutor</button><button id="backup">Progress &amp; backup</button></nav>
+<nav aria-label="Course resources"><a href="guide/QuantLab.pdf" target="_blank" rel="noopener">Study guide ↗</a><a href="https://github.com/PraveenMSFT/quantlab-48-weeks" target="_blank" rel="noopener">GitHub ↗</a><a href="guide/sources.html" target="_blank" rel="noopener">Sources ↗</a><button id="openTutor" hidden>Socratic tutor</button><button id="backup">Progress &amp; backup</button></nav>
 </div></header>
 <noscript>Enable JavaScript to track the course. The weekly PDFs and notebooks work independently.</noscript>
 <main class="container">
 <p id="tutorNotice" role="status" hidden></p>
 <section class="summary">
-<div><div class="kicker">AGENTIC QUANTITATIVE INTELLIGENCE</div><h1>Study tracker</h1>
+<div><div class="kicker">AGENTIC QUANTITATIVE INTELLIGENCE</div><h1>Study tracker</h1><p class="planline">64 weeks · 640 hours · 48 original weeks + 16 practice weeks</p>
 <div class="numbers" id="totals" aria-live="polite"></div></div>
 <div class="completion"><div id="ring"><b id="percent">0%</b></div><button id="resume" class="primary">Continue →</button></div>
 </section>
@@ -54,14 +54,14 @@
 <div id="differences"></div>
 <div class="controls"><button id="preferLocal">Keep my edits</button><button id="preferRemote">Use cloud edits</button></div></div>
 </section>
-<section class="map" aria-label="48-week map">
-<div id="timeline"></div><div class="legend"><span>48 weeks</span><span><i></i>In progress</span><span><i></i>Complete</span><span id="saved">Saved on this device</span></div>
+<section class="map" aria-label="64-week map">
+<div id="timeline"></div><div class="legend"><span>64 weeks</span><span><i></i>In progress</span><span><i></i>Complete</span><span id="saved">Saved on this device</span></div>
 </section>
 <div class="grid">
 <aside>
 <div class="sidehead"><h2>Weekly plan</h2><span id="matches"></span></div>
 <input type="search" id="search" aria-label="Search by week or topic" placeholder="Search weeks and topics">
-<select id="filter" aria-label="Filter by progress"><option value="all">All weeks</option><option value="open">Incomplete</option><option value="progress">In progress</option><option value="done">Completed</option></select>
+<select id="filter" aria-label="Filter by progress"><option value="all">All weeks</option><option value="practice">Added practice</option><option value="open">Incomplete</option><option value="progress">In progress</option><option value="done">Completed</option></select>
 <div id="weeklist"></div>
 </aside>
 <article id="detail" aria-label="Selected week"></article>
@@ -80,11 +80,11 @@
 <dialog id="settings">
 <div class="sidehead"><h2>Progress &amp; backup</h2><button id="close" aria-label="Close dialog">×</button></div>
 <p id="scope">You are editing the guest copy in this browser.</p>
-<p>The percentage counts 240 sessions. A finished week includes its lab. Hours reflect the scheduled time for completed sessions.</p>
+<p>The percentage counts 320 sessions. Existing checkmarks keep their week codes. A finished week includes its lab. Hours reflect the scheduled time for completed sessions.</p>
 <label for="start">Week 1 starts on a Monday</label>
 <input type="date" id="start"><small>Changing dates shifts this tracker only. PDF dates keep the original calendar.</small>
 <p><button id="export" class="primary">Export progress</button> <button id="load">Import backup</button></p><input id="import" type="file" accept=".json,application/json" hidden>
-<small>Importing replaces your current checkmarks, dates and notes after confirmation. Your backup file contains your notes.</small>
+<small>Import replaces progress after confirmation. A 48-week backup preserves your added weeks. Your backup file contains your notes.</small>
 <p role="status" id="status"></p></dialog>
 <dialog id="tutorDialog" aria-labelledby="tutorTitle">
 <div class="tutorBar">

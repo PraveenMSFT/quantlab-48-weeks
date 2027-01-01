@@ -4,7 +4,11 @@
 (() => {
   const COURSE = "quantlab-48-weeks:v1";
   const START = "2027-01-04";
-  const WEEK_COUNT = 48;
+  // Only append slots. Calendar order lives in course.js and must never index progress.
+  const extraIDs = ["03A","04A","05A","06A","06B","10A","14A","18A",
+    "22A","24A","27A","28A","28B","29A","30A","41A"];
+  const WEEK_COUNT = 48 + extraIDs.length;
+  const weekID = n => n <= 48 ? String(n).padStart(2,"0") : extraIDs[n-49];
   const CHECKS = ["Monday", "Tuesday", "Thursday", "Friday", "Saturday", "lab"];
 
   function empty() {
@@ -28,7 +32,7 @@
   // and session metadata must never follow a backup into another account.
   function validate(data) {
     if (data?.course !== COURSE || !monday(data.start) ||
-        !Array.isArray(data.weeks) || data.weeks.length !== WEEK_COUNT) {
+        !Array.isArray(data.weeks) || ![48,WEEK_COUNT].includes(data.weeks.length)) {
       throw new Error("This is not a QuantLab backup.");
     }
     const weeks = Array.from(data.weeks, week => {
@@ -39,6 +43,9 @@
       }
       return { checks: week.checks.slice(), notes: week.notes };
     });
+    // Upgrading a backup or loading an existing account is a read-only operation.
+    // A write is made only when the learner edits or confirms a restore.
+    if (weeks.length === 48) weeks.push(...empty().weeks.slice(48));
     return { course: COURSE, start: data.start, weeks };
   }
 
@@ -69,7 +76,7 @@
     const weeks = base.weeks.map((week, i) => {
       const here = local.weeks[i];
       const there = remote.weeks[i];
-      const label = "Week " + String(i + 1).padStart(2, "0");
+      const label = "Week " + weekID(i+1);
       const checks = week.checks.map((before, j) =>
         pick(before, here.checks[j], there.checks[j], label + " " + CHECKS[j]));
       const notes = pick(week.notes, here.notes, there.notes, label + " notes");
@@ -78,7 +85,7 @@
     return { data: { course: COURSE, start, weeks }, conflicts };
   }
 
-  const api = Object.freeze({ empty, validate, equal, isEmpty, threeWay });
+  const api = Object.freeze({ empty, validate, equal, isEmpty, threeWay, weekID });
   if (typeof window !== "undefined") window.QuantMerge = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

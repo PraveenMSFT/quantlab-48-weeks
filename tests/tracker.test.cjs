@@ -11,7 +11,7 @@ const { webcrypto } = require("node:crypto");
 const { empty } = require("../assets/merge.js");
 const read = name => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
 const html = read("index.html");
-const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(([, src]) => [src, read(src)]);
+const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(([, src]) => [src, read(src.split("?")[0])]);
 const home = "https://praveenmsft.github.io/quantlab-48-weeks/";
 const key = empty().course;
 const settle = () => new Promise(done => setImmediate(done));
@@ -157,7 +157,8 @@ test("local guests can study all weeks, mark sessions, search, reload and restor
   get("search").oninput();
   assert.match(get("weeklist").innerHTML, /statistical evidence/);
   get("search").value = "";
-  for (let n = 1; n <= 48; n++) {
+  for (let slot = 1; slot <= 64; slot++) {
+    const n=require("../assets/merge.js").weekID(slot);
     app.week(n);
     const folder = "weeks/week-" + String(n).padStart(2, "0") + "/";
     for (const link of [folder + "week.pdf", folder + "lab.ipynb", "tree/main/" + folder]) {
@@ -165,12 +166,12 @@ test("local guests can study all weeks, mark sessions, search, reload and restor
     }
     for (let i = 0; i < 6; i++) app.check(i);
   }
-  assert.match(get("totals").innerHTML, /480/);
+  assert.match(get("totals").innerHTML, /640/);
   const fresh = await open();
   assert.equal(fresh.get("percent").textContent, "100%");
   fresh.get("filter").value = "done";
   fresh.get("filter").onchange();
-  assert.equal(fresh.get("matches").textContent, "48 / 48");
+  assert.equal(fresh.get("matches").textContent, "64 / 64");
   await fresh.restore("{}");
   assert.equal(fresh.get("percent").textContent, "100%");
   fresh.answers.push(true);
@@ -339,4 +340,150 @@ test("a slow file import cannot cross the sign-out boundary", async () => {
   assert.equal(app.get("notes").value, "");
   assert.equal(app.local.length, 0);
   assert.equal(api.writes, 0);
+});
+
+// v1 exported the original 48 weeks in numeric order. Hard-code the original
+// shape and storage IDs so a change in the new mapping cannot mask a regression.
+function legacy48(owner) {
+  return {
+    course: "quantlab-48-weeks:v1", start: "2027-02-01",
+    weeks: Array.from({ length: 48 }, (_, i) => ({
+      checks: [i % 2 === 0, false, false, false, false, i === 47],
+      notes: owner + " W" + String(i + 1).padStart(2, "0")
+    }))
+  };
+}
+
+test("legacy guest and signed-in snapshots expand for reading without a save", async () => {
+  const guest = legacy48("guest"), cloud = legacy48("cloud");
+  const raw = JSON.stringify(guest), original = structuredClone(cloud);
+  const api = service(cloud), local = storage(guest);
+  const app = await page(api, local, storage());
+  app.week("03A");
+  assert.equal(app.get("notes").value, "");
+  assert.ok(app.boxes.every(box => !box.checked));
+  app.week("04");
+  assert.equal(app.get("notes").value, "guest W04");
+  assert.equal(local.getItem(key), raw);
+  const signed = await signIn(api, guest);
+  for (const id of ["03", "04", "48"]) {
+    signed.week(id);
+    assert.equal(signed.get("notes").value, "cloud W" + id);
+    assert.deepEqual(signed.boxes.map(box => box.checked), original.weeks[Number(id)-1].checks);
+  }
+  signed.week("03A");
+  assert.equal(signed.get("notes").value, "");
+  await signed.click("syncNow");
+  await signed.trigger("poll");
+  assert.deepEqual(api.progress, original);
+  assert.equal(api.writes, 0);
+  assert.ok(!api.requests.includes("/rest/v1/rpc/quantlab_save"));
+  assert.equal(signed.local.getItem(key), raw);
+  signed.note("first deliberate extension");
+  await signed.click("syncNow");
+  assert.equal(api.writes, 1);
+  assert.equal(api.progress.weeks.length, 64);
+  assert.deepEqual(api.progress.weeks.slice(0,48), original.weeks);
+  assert.equal(api.progress.weeks[48].notes, "first deliberate extension");
+  assert.equal(api.progress.start, original.start);
+  assert.equal(signed.local.getItem(key), raw);
+});
+
+test("W03, W03A and W04 follow calendar order but reload from slots 3, 49 and 4", async () => {
+  const local = storage(), api = service();
+  const open = () => page(api, local, storage());
+  const app = await open();
+  app.get("start").onchange({ target: { value: "2027-01-04" } });
+  const journey = [
+    ["03",  3, 3, /18 Jan .*23 Jan 2027/, 0],
+    ["03A", 4,49, /25 Jan .*30 Jan 2027/, 5],
+    ["04",  5, 4, /1 Feb .*6 Feb 2027/,  2]
+  ];
+  for (const [id, step, slot, dates, task] of journey) {
+    app.week(id);
+    const detail = app.get("detail").innerHTML;
+    assert.ok(detail.includes("WEEK " + id + " &nbsp;/&nbsp; STEP " + step + " OF 64"));
+    assert.match(detail, dates);
+    if (id === "03A") {
+      assert.match(detail, /data-week="3"[^>]*>[^<]*Previous/);
+      assert.match(detail, /data-week="4"[^>]*>Next/);
+    }
+    app.note("Record for " + id);
+    app.check(task);
+    assert.equal(JSON.parse(local.getItem(key)).weeks[slot-1].notes, "Record for " + id);
+  }
+  const reloaded = await open();
+  for (const [id, , , dates, task] of journey) {
+    reloaded.week(id);
+    assert.match(reloaded.get("detail").innerHTML, dates);
+    assert.equal(reloaded.get("notes").value, "Record for " + id);
+    assert.deepEqual(reloaded.boxes.map(box => box.checked), [0,1,2,3,4,5].map(i => i === task));
+  }
+  assert.deepEqual(api.requests, []);
+});
+
+test("restoring a 48-week backup retains all practice notes and checks for guests and accounts", async () => {
+  const old = legacy48("restored");
+  for (const signedIn of [false, true]) {
+    const current = empty();
+    current.weeks[48].notes = "dependent evidence";
+    current.weeks[48].checks[3] = current.weeks[48].checks[5] = true;
+    current.weeks[63].notes = "selection audit";
+    const api = service(signedIn ? current : null);
+    const app = signedIn ? await signIn(api) : await page(api,storage(current),storage());
+    app.week("03A");
+    app.answers.push(true);
+    await app.restore(JSON.stringify(old));
+    if (signedIn) await app.click("syncNow");
+    assert.match(app.questions.at(-1), /48 weeks.*added weeks will be retained/);
+    const result = signedIn ? api.progress : JSON.parse(app.local.getItem(key));
+    assert.deepEqual(result, { ...old, weeks: [...old.weeks, ...current.weeks.slice(48)] });
+    assert.equal(app.get("notes").value, "dependent evidence");
+    assert.ok(app.boxes[3].checked && app.boxes[5].checked);
+    assert.equal(api.writes, Number(signedIn));
+  }
+});
+
+test("two cloud sessions resolve a W06B note by code and retain independent changes", async () => {
+  const api = service(empty());
+  const left = await signIn(api), right = await signIn(api);
+  left.week("06B");
+  right.week("06B");
+  left.note("calibration bins");
+  left.check(0);
+  right.note("trial count");
+  right.check(5);
+  await left.click("syncNow");
+  await right.click("syncNow");
+  assert.equal(right.get("conflict").hidden, false);
+  assert.equal(right.get("differences").children[0].textContent, "Week 06B notes");
+  assert.equal(api.writes, 1);
+  await right.click("preferLocal");
+  await left.trigger("poll");
+  assert.equal(api.writes, 2);
+  assert.equal(api.progress.weeks.length, 64);
+  assert.equal(api.progress.weeks[52].notes, "trial count");
+  assert.equal(left.get("notes").value, "trial count");
+  assert.ok(left.boxes[0].checked && left.boxes[5].checked);
+  assert.equal(api.progress.weeks[5].notes, "");
+});
+
+test("all weekly resources resolve under the QuantLab Pages subpath and the correct GitHub repository", async () => {
+  const repo = "https://github.com/PraveenMSFT/quantlab-48-weeks";
+  assert.ok(html.includes('href="' + repo + '"'));
+  assert.ok(html.includes('href="' + home + '"'));
+  const app = await page(service(), storage(), storage());
+  for (let slot = 1; slot <= 64; slot++) {
+    const id = require("../assets/merge.js").weekID(slot);
+    app.week(id);
+    const links = [...app.get("detail").innerHTML.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+    const base = "weeks/week-" + id + "/";
+    for (const target of [base + "week.pdf", base + "lab.ipynb", base + "README.md", "guide/sources.html#W" + id]) {
+      assert.ok(links.includes(target), target);
+      assert.equal(new URL(target, home).href, home + target);
+      assert.ok(fs.existsSync(path.join(__dirname, "..", target.split("#")[0])), target);
+    }
+    assert.ok(links.includes(repo + "/tree/main/" + base));
+    assert.ok(links.includes(repo + "/blob/main/" + base + "lab.ipynb"));
+  }
 });
