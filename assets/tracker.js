@@ -12,39 +12,44 @@
     const date = new Date(s + "T00:00Z");
     return date.getUTCDay() === 1 && date.toISOString().slice(0,10) === s;
   };
-  function validate(data) {
-    if (data?.course !== key || !monday(data.start) || !Array.isArray(data.weeks)
-        || data.weeks.length !== weeks.length) throw Error("This is not a QuantLab backup.");
-    const entries = data.weeks.map(w => {
-      if (!Array.isArray(w?.checks) || w.checks.length !== 6 ||
-          w.checks.some(x => typeof x !== "boolean") ||
-          typeof w.notes !== "string" || w.notes.length > 10000) {
-        throw Error("The backup contains an invalid week.");
-      }
-      return {checks:w.checks.slice(), notes:w.notes};
-    });
-    return {course:key,start:data.start,weeks:entries};
-  }
-  let data = {course:key,start:"2027-01-04",weeks:weeks.map(() => ({checks:Array(6).fill(false),notes:""}))};
+  const merge = window.QuantMerge, validate = merge.validate;
+  const auth = window.QuantAuth(window.QuantLabCloud);
+  let data = merge.empty(), guest, account = null, engine = null;
+  let loading = false, ready = true, dismissed = false, syncStatus = "";
   const warning = () => {
     byId("saved").classList.add("warn");
     byId("saved").textContent = "Local save unavailable. Export a backup.";
   };
-  let safeToSave = true;
-  try {
-    const stored = localStorage.getItem(key);
-    if (stored !== null) data = validate(JSON.parse(stored));
-  } catch {
-    safeToSave = false;
-    warning();
+  let safeToSave = true, localError = false;
+  function readGuest() {
+    try {
+      const stored = localStorage.getItem(key);
+      data = stored === null ? merge.empty() : validate(JSON.parse(stored));
+      safeToSave = true;
+      localError = false;
+    } catch {
+      safeToSave = false;
+      localError = true;
+      data = merge.empty();
+      warning();
+    }
+    guest = data;
   }
+  readGuest();
   function save() {
+    if (!ready || loading) return;
+    if (account) {
+      engine.update(data);
+      return;
+    }
+    guest = data;
     if (!safeToSave) return;
     try {
       localStorage.setItem(key, JSON.stringify(data));
+      localError = false;
       byId("saved").textContent = "Saved on this device";
       byId("saved").classList.remove("warn");
-    } catch { warning(); }
+    } catch { localError = true; warning(); }
   }
   const checks = n => data.weeks[n-1].checks;
   const state = n => checks(n).every(Boolean) ? "done" : checks(n).some(Boolean) ? "progress" : "open";
@@ -93,6 +98,11 @@
     byId("resume").textContent = complete===48 ? "Review →" : "Continue · W"+pad(firstOpen())+" →";
     byId("totals").innerHTML = [[total+"/240","sessions"],[complete+"/48","weeks"],[labs+"/48","labs"],[2*total,"hours"]]
       .map(([num,label])=>"<span><strong>"+num+"</strong> "+label+"</span>").join("");
+    if (!ready) {
+      byId("percent").textContent = "—";
+      byId("totals").textContent = "Progress unavailable until the account loads.";
+      byId("resume").textContent = "Browse weeks";
+    }
     list();
   }
   const dateLabel = (i,year=false) => {
@@ -129,6 +139,7 @@
       byId("daily").textContent = count(w.n)+"/5 done · 2 h each";
       save(); summary();
     });
+    lockInputs();
   }
   function render(scroll=false) {
     selected=hashWeek();
@@ -173,14 +184,251 @@
   byId("load").onclick=()=>byId("import").click();
   byId("import").onchange=async e=>{
     const file=e.target.files[0]; e.target.value="";
-    if (!file) return;
+    if (!file || !ready || loading) return;
+    const target = account;
     try {
       if (file.size>4000000) throw Error("Unexpected backup size.");
       const backup=validate(JSON.parse(await file.text()));
-      if (!confirm("Replace all current checkmarks, dates and notes with this backup?")) return;
-      data=backup; safeToSave=true;save();byId("start").value=data.start;render();
+      if (target !== account || !ready || loading) return;
+      const where = account ? "in the cloud for @" + account.login : "in this browser";
+      if (!confirm("Replace all progress and notes " + where + " with this backup?")) return;
+      data=backup; if (!account) safeToSave=true;
+      save();byId("start").value=data.start;render();
       status("Progress restored.");
     } catch {status("Could not read this backup. Choose a valid QuantLab JSON export.");}
   };
+  function lockInputs() {
+    const lock = loading || !ready;
+    for (const id of ["load","start","export","notes"]) byId(id).disabled = lock;
+    byId("detail").querySelectorAll("[data-index]").forEach(box => box.disabled = lock);
+    if (!ready) byId("daily").textContent = "Progress unavailable";
+  }
+
+  function display(snapshot, reset = false) {
+    const notes = byId("notes");
+    const focused = !reset && document.activeElement === notes;
+    const range = focused && [notes.selectionStart, notes.selectionEnd, notes.scrollTop];
+    data = snapshot;
+    ready = true;
+    byId("start").value = data.start;
+    if (reset) render();
+    else { summary(); detail(); }
+    if (focused) {
+      const next = byId("notes");
+      next.focus({ preventScroll: true });
+      next.setSelectionRange(range[0],range[1]);
+      next.scrollTop = range[2];
+    }
+  }
+
+  const visible = (id, show) => byId(id).hidden = !show;
+  const say = (id, message) => byId(id).textContent = message;
+  function guestMode(message = "", retry = false) {
+    loading = false;
+    ready = true;
+    account = engine = null;
+    syncStatus = "";
+    say("identity","Private cloud sync");
+    say("syncMessage",message || "Sign in to keep your checkmarks, notes and calendar across devices.");
+    say("scope","You are editing the guest copy in this browser.");
+    say("saved","Saved on this device");
+    byId("saved").classList.remove("warn");
+    if (localError) warning();
+    byId("account").classList.toggle("attention",Boolean(message));
+    visible("login",true);
+    visible("logout",false);
+    visible("syncNow",retry);
+    say("syncNow","Retry connection");
+    byId("syncNow").disabled = false;
+    for (const id of ["conflict","migration"]) visible(id,false);
+    lockInputs();
+  }
+
+  function offerCopy() {
+    const offer = !dismissed && !merge.isEmpty(guest) && !merge.equal(data,guest);
+    visible("migration",offer);
+    if (!offer) return;
+    const total = guest.weeks.reduce((sum,w)=>sum + w.checks.filter(Boolean).length,0);
+    const notes = guest.weeks.filter(w=>w.notes).length;
+    say("migrationText","This browser has a separate guest copy with " + total +
+      " checkmarks and " + notes + " weeks of notes. " +
+      (merge.isEmpty(data) ? "Copy it into your account to continue here?" :
+        "You can add it to your account. Different notes or dates will need your review."));
+  }
+
+  function compareFields(items) {
+    const panel = byId("differences");
+    panel.replaceChildren();
+    for (const {label,here,there} of items) {
+      const heading = document.createElement("h3");
+      heading.textContent = label;
+      const pair = document.createElement("div");
+      pair.className = "versions";
+      for (const [caption,value] of [["This tab",here],["Cloud",there]]) {
+        const box = document.createElement("div"), title = document.createElement("b");
+        const text = document.createElement("p");
+        title.textContent = caption;
+        text.textContent = value || "(empty)";
+        box.append(title,text);
+        pair.append(box);
+      }
+      panel.append(heading,pair);
+    }
+  }
+
+  function report({status:state,updatedAt,cached}) {
+    syncStatus = state;
+    const time = updatedAt && new Date(updatedAt).toLocaleString(undefined,
+      {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    const message = {
+      loading:"Loading private progress…",
+      syncing:"Checking for changes…",
+      saved:time ? "Synced · Last saved " + time : "Connected. Your first edit will save automatically.",
+      pending:"Saving changes… Keep this tab open until sync finishes.",
+      offline:"Cannot reach the cloud. Keep this tab open and retry when connected.",
+      service:"Sync failed. Retry or export a backup before closing the tab.",
+      auth:"Session expired. Sign in again with the same account to resume.",
+      conflict:"Two versions need your review. Other edits will be combined."
+    }[state];
+    const warn = ["auth","offline","service","conflict"].includes(state);
+    byId("account").classList.toggle("attention",warn);
+    byId("saved").classList.toggle("warn",warn);
+    say("syncMessage",message + (!cached && engine.pending() ? " No tab backup. Export your changes now." : ""));
+    say("saved",state === "saved" ? "Private cloud sync" :
+      (warn ? "Sync needs attention" : state === "loading" ? "Loading…" : "Syncing…"));
+    visible("login",state==="auth");
+    visible("syncNow",state!=="auth" && state!=="conflict");
+    byId("syncNow").disabled = ["loading","syncing"].includes(state);
+    visible("conflict",state==="conflict");
+    visible("migration",false);
+    if (state==="saved") offerCopy();
+    if (state==="conflict") {
+      say("conflictText","Choose which version to use for the fields below. Export a backup first if you want both.");
+      compareFields(engine.differences());
+    } else byId("differences").replaceChildren();
+    lockInputs();
+  }
+
+  async function connect() {
+    if (loading || account) return;
+    loading = true;
+    lockInputs();
+    visible("login",false);
+    byId("syncNow").disabled = true;
+    say("syncMessage","Checking sign-in…");
+    let verified;
+    try { verified = await auth.restore(); }
+    catch (e) {
+      const error = {
+        offline:"Unable to verify sign-in. You can work as a guest and retry here.",
+        auth:"Sign-in was cancelled or expired. Your guest progress is unchanged.",
+        storage:"This browser blocks session storage. Enable it to use GitHub sign-in."
+      }[e.code] || "Sign-in is unavailable. You can still study as a guest.";
+      return guestMode(error,e.code==="offline");
+    }
+    if (!verified) return guestMode();
+    account = verified;
+    loading = false;
+    ready = false;
+    dismissed = false;
+    data = merge.empty();
+    render();
+    visible("logout",true);
+    say("identity","@" + account.login + " · Private progress");
+    say("scope","Edits and imports sync to @" + account.login + ". Keep exported notes private.");
+    say("syncNow","Sync now");
+    let storage;
+    try { storage = window.sessionStorage; } catch { storage = null; }
+    engine = window.QuantSync({
+      auth,merge,storage,owner:account.id,
+      onData: snapshot => display(snapshot,!ready),
+      onState: report
+    });
+    await engine.start();
+  }
+
+  byId("copyLocal").onclick = () => {
+    if (!account || !ready || syncStatus !== "saved") return;
+    const combined = merge.threeWay(merge.empty(),guest,data);
+    const question = "Copy guest checkmarks, notes and dates to @" + account.login +
+      "? The original browser copy will stay here.";
+    if (!confirm(question)) return;
+    const next = combined.data;
+    if (combined.conflicts.length) {
+      // The guest and cloud snapshots have no shared history. Never infer
+      // deletions from an unchecked box or an empty guest note.
+      const fields = combined.conflicts.join(", ");
+      if (!confirm("Replace the following cloud fields with guest values? " + fields +
+        ". Cancel to leave both copies untouched.")) return;
+    }
+    dismissed = true;
+    display(next);
+    save();
+  };
+  byId("skipCopy").onclick = () => { dismissed = true; visible("migration",false); };
+  byId("preferLocal").onclick = () => engine?.resolve("local");
+  byId("preferRemote").onclick = () => engine?.resolve("remote");
+  byId("syncNow").onclick = () => engine ? engine.sync() : connect();
+  byId("login").onclick = () => {
+    if (!account && localError && !merge.isEmpty(guest) &&
+        !confirm("Guest changes may be lost on redirect. Cancel to export a backup first.")) return;
+    byId("consent").showModal();
+  };
+  byId("cancelAuth").onclick = () => byId("consent").close();
+  byId("authorize").onclick = async () => {
+    byId("consent").close();
+    loading = true;
+    lockInputs();
+    visible("login",false);
+    try { await auth.login(); }
+    catch (e) {
+      loading = false;
+      lockInputs();
+      visible("login",true);
+      say("syncMessage",e.code==="storage" ? "Allow session storage to sign in." : "Could not start sign-in. Please retry.");
+    }
+  };
+  byId("logout").onclick = async () => {
+    if (loading || !account) return;
+    if (engine.pending() && !confirm("Discard unsynced edits and sign out? Cancel to sync or export a backup first.")) return;
+    loading = true;
+    engine.stop();
+    engine = account = null;
+    readGuest();
+    display(guest,true);
+    visible("logout",false);
+    visible("syncNow",false);
+    visible("login",false);
+    visible("conflict",false);
+    visible("migration",false);
+    byId("differences").replaceChildren();
+    byId("settings").close();
+    say("scope","You are editing the guest copy in this browser.");
+    say("identity","Signing out…");
+    say("syncMessage","");
+    try { await auth.logout(); guestMode(); }
+    catch (e) { guestMode(e.code==="storage" ? "Storage blocked. Close this tab to finish signing out." :
+      "Signed out of this tab. The server could not confirm session revocation."); }
+  };
+  function refresh() {
+    if (!document.hidden && !loading && engine && !["auth","conflict"].includes(syncStatus)) engine.sync();
+  }
+  window.addEventListener("online",refresh);
+  // A browser can restore a frozen pre-login or signed-in page from history.
+  // Revalidate this tab's active session before exposing another account's data.
+  window.addEventListener("pageshow",e => {
+    if (e.persisted && auth.available) window.location.reload();
+  });
+  window.addEventListener("focus",refresh);
+  document.addEventListener("visibilitychange",refresh);
+  window.addEventListener("beforeunload",e => {
+    if (!loading && engine?.pending()) { e.preventDefault(); e.returnValue = true; }
+  });
   render();
+  if (auth.available) {
+    visible("account",true);
+    visible("hosted",false);
+    setInterval(refresh,60000);
+    connect();
+  }
 })();

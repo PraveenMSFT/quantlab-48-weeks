@@ -1,0 +1,36 @@
+# Deploy private progress sync
+
+GitHub Pages serves the public tracker, guide and labs. Signing in is optional. Supabase Auth handles GitHub OAuth and Postgres stores each learner’s start date, checkmarks and notes. Course access and guest tracking work without a backend.
+
+## Configure the services
+
+1. Create a dedicated hosted Supabase project. Enable the Data API for `public`. Keep `quantlab_internal` outside the exposed schemas. Run [the migration](migrations/202701010001_quantlab.sql) once as the database owner in the SQL Editor. It creates new objects and is not a reset script.
+2. Register a [GitHub OAuth app](https://supabase.com/docs/guides/auth/social-login/auth-github). Set the homepage to [the tracker](https://praveenmsft.github.io/quantlab-48-weeks/). For the authorization callback, copy the URL from the Supabase GitHub provider panel. Its path ends in `/auth/v1/callback` on the Supabase host. Enter the client ID and secret in that panel only.
+3. Enable GitHub as the **only** sign-in provider. Allow new users if enrollment is open. Disable email/password, phone, anonymous access, manual identity linking and other providers. Set the Supabase Site URL and [redirect allow-list](https://supabase.com/docs/guides/auth/redirect-urls) to the exact tracker URL above, including the final slash. Avoid wildcards.
+4. Set `url` and `key` in [cloud-config.js](../assets/cloud-config.js) to the project’s HTTPS origin and its [publishable key](https://supabase.com/docs/guides/getting-started/api-keys) beginning with `sb_publishable_`. Match the exact project origin in the `connect-src` policy in [index.html](../index.html). Never commit provider secrets, database passwords, session tokens or privileged keys.
+5. Publish the repository root via GitHub Pages. [account.js](../assets/account.js) restricts sign-in to the production tracker and its `index.html` alias. A fork on another domain must also update `HOME`, the OAuth homepage, Supabase redirects and the tests.
+
+## Privacy and access controls
+
+- The client requests GitHub email access without repository permissions. [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) requires returning to the original tab. Credentials and pending account edits use `sessionStorage`. Keep the tab open until sync succeeds. Guest progress stays separately in browser storage. Exported backups contain readable notes.
+- Row-level security limits reads to the owner. The database requires an authenticated, non-anonymous JWT with an OAuth authentication method, GitHub as the original provider and exactly one linked provider, GitHub. The save function derives the owner from `auth.uid()`, validates the course snapshot and checks the expected revision. Direct table writes are disabled. Keep these checks in place when troubleshooting.
+- This is **not end-to-end encryption**. Privileged project administrators can read records. Protect deployment access and trust only reviewed scripts. Other repositories on the same GitHub Pages origin share browser security boundaries. Use a dedicated origin if those publishers are untrusted.
+- Sign-out clears this tab and requests [revocation of its session](https://supabase.com/docs/reference/javascript/auth-signout). Offline revocation can fail. An issued access token can remain valid until expiry. Signing out preserves saved progress.
+
+## Verify each rollout
+
+Run [the isolation checks](tests/progress.sql) as a single script in the Supabase SQL Editor after applying the migration. It uses two temporary synthetic identities and rolls back. Look for **QuantLab isolation checks passed**. This covers the database policies and the save function independently of the browser.
+
+Run the offline tests from the repository root with a current Node.js release.
+
+```sh
+node --test tests/account.test.cjs tests/merge.test.cjs tests/sync.test.cjs
+```
+
+The tests use simulated services. Check the deployed site separately with disposable notes and two test accounts in separate browser profiles.
+
+1. As a guest, open a PDF and notebook, mark a session and reload. Confirm no progress request reaches Supabase.
+2. Sign in as A. Verify the callback code disappears and guest edits stay separate. Save a distinctive note. Open a fresh profile, sign in as A again and confirm the saved note returns.
+3. Sign out and sign in as B. Confirm A’s note is absent. Save a different note and check A’s original in the first profile. Verify each signed-in read returns at most one row. Avoid sharing network logs containing credentials.
+4. With A on two devices, make independent changes and then conflicting edits to the same note while one device is offline. Reconnect with both tabs open. Check [sync.js](../assets/sync.js) merges independent changes and prompts for conflicting notes. A stale revision returns HTTP 409 and triggers a fresh read.
+5. Sign out and reload. Confirm the guest view contains no account notes and the second device remains signed in.

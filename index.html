@@ -2,11 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://zqhahrxdnynwkdquxnon.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123531">
 <title>QuantLab | Study tracker</title>
 <link rel="stylesheet" href="assets/style.css">
 <script defer src="assets/course.js"></script>
+<script defer src="assets/merge.js"></script>
+<script defer src="assets/cloud-config.js"></script>
+<script defer src="assets/account.js"></script>
+<script defer src="assets/sync.js"></script>
 <script defer src="assets/tracker.js"></script>
 </head>
 <body>
@@ -21,6 +27,24 @@
 <div class="numbers" id="totals" aria-live="polite"></div></div>
 <div class="completion"><div id="ring"><b id="percent">0%</b></div><button id="resume" class="primary">Continue →</button></div>
 </section>
+<section class="account" id="account" aria-label="Progress storage" hidden>
+<div class="cloudrow">
+<svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M7 18H6a4.5 4.5 0 0 1-.5-9A6.5 6.5 0 0 1 18 8a5 5 0 0 1 .5 10H17"/><rect x="8" y="14" width="8" height="7" rx="1.8"/><path d="M10 14v-1.8a2 2 0 0 1 4 0V14"/></svg>
+<div class="identity"><strong id="identity">Private cloud sync</strong>
+<p id="syncMessage" role="status">Sign in to keep your study progress across devices.</p></div>
+<div class="controls">
+<button id="login" class="primary" hidden>Sign in with GitHub</button>
+<button id="syncNow" hidden>Sync now</button>
+<button id="logout" hidden>Sign out</button>
+</div></div>
+<div class="cloudprompt" id="migration" hidden>
+<p id="migrationText"></p>
+<div class="controls"><button id="copyLocal">Copy browser progress</button><button id="skipCopy">Keep separate</button></div></div>
+<div class="cloudprompt" id="conflict" hidden>
+<p id="conflictText"></p>
+<div id="differences"></div>
+<div class="controls"><button id="preferLocal">Keep my edits</button><button id="preferRemote">Use cloud edits</button></div></div>
+</section>
 <section class="map" aria-label="48-week map">
 <div id="timeline"></div><div class="legend"><span>48 weeks</span><span><i></i>In progress</span><span><i></i>Complete</span><span id="saved">Saved on this device</span></div>
 </section>
@@ -34,9 +58,18 @@
 <article id="detail" aria-label="Selected week"></article>
 </div>
 </main>
-<footer class="container">QuantLab · Simulation only. Checkmarks and notes stay in the current browser. Export a backup before switching devices or moving to GitHub Pages.</footer>
+<footer class="container">QuantLab · Simulation only. Study materials are public. Guest progress stays in this browser.
+<a href="https://praveenmsft.github.io/quantlab-48-weeks/" id="hosted" target="_blank" rel="noopener noreferrer">Open the hosted tracker for GitHub sign-in ↗</a></footer>
+<dialog id="consent" aria-labelledby="consentTitle">
+<h2 id="consentTitle">Sync with your GitHub account</h2>
+<p>GitHub shares your identity and email with Supabase. The tracker requests no repository access.</p>
+<p>While signed in, edits to your checkmarks, lab status, notes and start date save to a private account record. Other learners cannot see it. The project administrator can access it.</p>
+<p>Existing browser progress stays separate unless you choose to copy it. On a shared device, sign out when you finish.</p>
+<div class="controls"><button id="authorize" class="primary">Continue with GitHub</button><button id="cancelAuth">Cancel</button></div>
+</dialog>
 <dialog id="settings">
 <div class="sidehead"><h2>Progress &amp; backup</h2><button id="close" aria-label="Close dialog">×</button></div>
+<p id="scope">You are editing the guest copy in this browser.</p>
 <p>The percentage counts 240 sessions. A finished week includes its lab. Hours reflect the scheduled time for completed sessions.</p>
 <label for="start">Week 1 starts on a Monday</label>
 <input type="date" id="start"><small>Changing dates shifts this tracker only. PDF dates keep the original calendar.</small>

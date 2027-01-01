@@ -6,7 +6,7 @@ Build and audit a financial research system over **48 weeks**, with five two-hou
 
 ## Start in VS Code
 
-1. If you already have the clone, use **File → Open Folder** on the directory containing this README. Otherwise select **Git: Clone** in the Command Palette and enter `https://github.com/PraveenMSFT/quantlab-48-weeks.git`. Sign in to an account with access to the private repository.
+1. If you already have the clone, use **File → Open Folder** on the directory containing this README. Otherwise select **Git: Clone** in the Command Palette and enter `https://github.com/PraveenMSFT/quantlab-48-weeks.git`. Anyone can read the public course. Use a personal fork to publish your own work.
 2. Install the recommended Python and Jupyter extensions from **Extensions → Recommended**. With Anaconda or Miniconda, open an Anaconda Prompt or a Conda-enabled terminal in the repository root. Create the environment once.
 
    ```sh
@@ -46,7 +46,18 @@ In [Google Colab](https://colab.research.google.com/), choose **File → Upload 
 
 ## Study tracker
 
-Open [index.html](index.html) from your local folder in a browser. For a stable browser origin, start the following server at the repository root, then visit [127.0.0.1:8000](http://127.0.0.1:8000/). Press **Ctrl+C** in the serving terminal when finished.
+Open the [live study tracker](https://praveenmsft.github.io/quantlab-48-weeks/). All 48 weekly PDFs, notebooks and exercises are public. You can study as a guest or sign in to use the same progress on your phone and laptop.
+
+1. **Sign in with GitHub** on the hosted tracker. Read the disclosure and choose **Continue with GitHub**. The app requests identity and email only. It has no repository permissions.
+2. **Bring existing work across** if you want it in your account. Choose **Copy browser progress** and confirm, or **Keep separate**. The guest copy remains on that browser. When copying, checked items are combined. Review the confirmation before replacing a different cloud note or date.
+3. **Wait for Synced** after making edits. Checkmarks, lab completion, notes and your start date save automatically. The tracker checks again on reconnect, when the tab regains focus and every minute while visible. **Sync now** checks immediately. If two devices edit the same note or date differently, review both versions before choosing one. Independent edits are combined.
+4. **Return on another device or in a later week** by signing in with the same GitHub account. Each tab has its own sign-in session. Closing it can discard unsynced edits. If offline, keep it open and reconnect or use **Progress & backup → Export progress**. Sign out on shared devices. Signing out restores that browser's guest view and leaves saved account progress in the cloud.
+
+Supabase stores progress separately from GitHub. Database access is restricted to the signed-in owner. Project administrators can access records. Keep financial credentials and sensitive information out of notes. JSON exports contain your notes in plain text. For technical details, see [deployment, privacy and tests](supabase/README.md).
+
+### Local and guest tracking
+
+Open [index.html](index.html) from your local folder in a browser for guest tracking. For a stable browser origin, start the following server at the repository root, then visit [127.0.0.1:8000](http://127.0.0.1:8000/). Press **Ctrl+C** in the serving terminal when finished.
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
@@ -54,9 +65,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Select a week, open its PDF and notebook, mark sessions and the lab, and add notes. **Progress & backup** lets you move the default start of Monday 4 January 2027 to another Monday. PDF dates remain fixed. The tracker counts 240 sessions, and weekly completion also requires its lab.
 
-Checkmarks and notes use browser-local storage. They do not synchronise with Git or notebook checks. **Export progress** to JSON before changing browser profiles, switching between a file and a server, or moving to a hosted site. Import the backup at the new location.
-
-GitHub Pages is disabled. The static tracker can be served from the root of `main` if Pages is enabled later. Review site visibility and all files before publishing. A Pages site can expose course materials even when repository access is restricted.
+Guest progress uses browser storage. A local file, a local server and the public site each have their own storage. To move between them, **Export progress** at the original location, then **Import backup** in the intended guest or signed-in view. Import replaces that view's current progress after confirmation. Git and notebook checks operate independently.
 
 ## Companion exercises
 
