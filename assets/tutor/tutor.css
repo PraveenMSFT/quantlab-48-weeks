@@ -1,0 +1,76 @@
+#openTutor{color:var(--lime);border-color:#7d9e80}
+#weekTutor{color:#0c5547;background:#eff9da;border-color:#b0d881}
+#weekTutor:hover{background:#e4f6c1}
+#tutorNotice{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--amber);color:#834112;background:#fff3e3}
+#tutorDialog{width:min(760px,96vw);max-width:96vw;max-height:92vh;max-height:92dvh;padding:0;border:0;box-shadow:0 20px 65px #102f2d33;overflow:hidden}
+#tutorDialog[open]{display:flex;flex-direction:column}
+.tutorBar,.tutorBrand,.tutorFooter,.tHead,.tSkills button,.tEntry,.tDue{display:flex;align-items:center;gap:12px}
+.tutorBar,.tHead,.tDue{justify-content:space-between}
+.tutorBar{background:var(--deep);color:#fff;padding:15px 24px;flex-shrink:0}
+.tutorBrand svg{color:var(--lime)}
+#tutorClose{background:transparent;color:white;border:1px solid #71948a;padding:0 10px;font-size:22px}
+#tutorClose:hover{background:#26544c}
+#tutorPanel{padding:22px 26px;overflow:auto;overscroll-behavior:contain;min-height:165px;overflow-wrap:anywhere}
+#tutorPanel:focus{outline:none}
+#tutorPanel p{margin:8px 0 14px}
+#tutorPanel .tTitle{font:400 29px/1.16 Georgia,serif;letter-spacing:-.5px;margin:6px 0 12px}
+#tutorPanel .tNote,#tutorPanel small,.tHead span,.tFooter{font-size:13px;color:var(--muted)}
+.tTabs{display:grid;grid-template-columns:repeat(5,1fr);background:#f0f4f0;border:1px solid var(--line);padding:4px;gap:4px;border-radius:11px}
+.tTabs button{padding:7px 2px;background:transparent;font-size:13px;border-color:transparent;min-width:0;line-height:1.4}
+.tTabs b{display:block;font:700 14px/1.4 Consolas,monospace}
+.tTabs button[aria-pressed=true],.tTabs button[aria-pressed=true]:hover{background:var(--pine);color:white}
+.tIntro{padding:20px 0 4px}
+.tHead{margin:20px 0 10px}
+.tSkills{border-top:1px solid var(--line)}
+.tSkills button{border:none;border-radius:0;padding:12px 6px;background:transparent;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.tSkills button:hover,.tSkills button:focus-visible{background:var(--pale)}
+.tIndex,.tLevel{color:var(--pine);font:700 14px Consolas,monospace}
+.tGrow{flex:1;min-width:0}
+.tGrow small{display:block;font-weight:400;margin-top:3px;line-height:1.4}
+.tMeter{width:90px;display:flex;gap:3px}
+.tMeter i{flex:1;height:9px;border-radius:2px;background:#d9e4dd}
+.tMeter .lit{background:var(--pine)}
+.tFinish,.tBox,.tDue{padding:16px;background:#eef5ef;border-radius:10px;margin:16px 0}
+.tDue,.tHint{background:#fff4dd}
+.tDue{flex-wrap:wrap;font-size:14px}
+#tutorPanel .tFinish p,#tutorPanel .tBox p{margin:6px 0 10px}
+#tutorPanel .tBox p:last-child{margin-bottom:0}
+.tPrereq .controls,.tChecks{margin:8px 0 18px}
+.tChecks{display:flex;gap:7px;flex-wrap:wrap}
+.tBack button{padding:0 0 14px;border:none;color:var(--pine)}
+.tBack button:hover:not(:disabled){background:transparent;text-decoration:underline}
+#tutorPanel .tQuestion{font-size:18px;line-height:1.5;color:var(--ink);margin:18px 0}
+.tOptions{display:grid;gap:9px;margin-bottom:18px}
+.tOptions button{text-align:left;display:flex;align-items:baseline;gap:12px;font-weight:500;font-size:15px}
+.tOptions span{background:var(--pale);color:var(--pine);padding:3px 9px;border-radius:6px;font:600 14px Consolas,monospace}
+#tutorPanel label{display:block;font-weight:600;margin-top:16px}
+.tEntry{margin:7px 0 15px;gap:8px;flex-wrap:wrap}
+.tEntry input{flex:1;min-width:min(175px,100%);font-size:16px}
+#tutorPanel textarea{font:14px/1.5 Consolas,monospace;min-height:152px;margin-bottom:8px}
+.tLog{list-style:none;margin:8px 0;padding:0}
+.tLog li{padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.tLog small{display:block}
+#tutorPanel #tMessage{font-weight:600;color:var(--pine);margin:12px 0 0}
+#tMessage:empty{display:none}
+.tutorFooter{background:#f5f8f4;border-top:1px solid var(--line);padding:12px 24px;flex-shrink:0;font-size:13px;color:var(--muted);gap:8px;flex-wrap:wrap}
+.tutorFooter button{padding:6px 10px;font-size:13px;color:var(--ink)}
+#tutorSave{margin-right:auto;overflow-wrap:anywhere;flex:1 1 150px}
+#tutorSave.tWarn{color:#89400b;font-weight:600}
+@media(max-width:760px){
+  .bar nav{gap:8px 11px}
+  #tutorDialog{max-height:95vh;max-height:95dvh}
+  .tutorBar{padding:10px 15px}
+  #tutorPanel{padding:15px}
+  .tTabs span,.tIndex{display:none}
+  .tTabs button{padding:9px 0}
+  .tSkills button{padding:12px 0;gap:7px}
+  .tSkills .tMeter{width:43px;gap:2px}
+  .tSkills .tMeter i{height:7px}
+  #tutorPanel .tTitle{font-size:25px}
+  #tutorPanel .tQuestion{font-size:16px}
+  .tutorFooter{padding:10px 14px}
+  .tutorFooter button{padding:6px 9px}
+  #tutorSave{font-size:12px}
+  .tEntry button{padding:11px}
+}
+@media print{#weekTutor,#tutorDialog,#tutorNotice{display:none!important}}

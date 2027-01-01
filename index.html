@@ -8,20 +8,29 @@
 <meta name="theme-color" content="#123531">
 <title>QuantLab | Study tracker</title>
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/tutor/tutor.css">
 <script defer src="assets/course.js"></script>
 <script defer src="assets/merge.js"></script>
 <script defer src="assets/cloud-config.js"></script>
 <script defer src="assets/account.js"></script>
 <script defer src="assets/sync.js"></script>
+<script defer src="assets/tutor/learning.js"></script>
+<script defer src="assets/tutor/week-03.js"></script>
+<script defer src="assets/tutor/week-06.js"></script>
+<script defer src="assets/tutor/week-20.js"></script>
+<script defer src="assets/tutor/week-24.js"></script>
+<script defer src="assets/tutor/week-30.js"></script>
+<script defer src="assets/tutor/tutor.js"></script>
 <script defer src="assets/tracker.js"></script>
 </head>
 <body>
 <header><div class="container bar">
 <a href="#week-01" class="brand"><svg width="33" height="33" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#c5f278"/><path d="M6 22L12 12l5 6 9-11M7 26h18" fill="none" stroke="#153931" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="21" r="2" fill="#153931"/></svg>QuantLab</a>
-<nav aria-label="Course resources"><a href="guide/QuantLab.pdf" target="_blank" rel="noopener">Study guide ↗</a><a href="https://github.com/PraveenMSFT/quantlab-48-weeks" target="_blank" rel="noopener">GitHub ↗</a><button id="backup">Progress &amp; backup</button></nav>
+<nav aria-label="Course resources"><a href="guide/QuantLab.pdf" target="_blank" rel="noopener">Study guide ↗</a><a href="https://github.com/PraveenMSFT/quantlab-48-weeks" target="_blank" rel="noopener">GitHub ↗</a><button id="openTutor" hidden>Socratic tutor</button><button id="backup">Progress &amp; backup</button></nav>
 </div></header>
 <noscript>Enable JavaScript to track the course. The weekly PDFs and notebooks work independently.</noscript>
 <main class="container">
+<p id="tutorNotice" role="status" hidden></p>
 <section class="summary">
 <div><div class="kicker">AGENTIC QUANTITATIVE INTELLIGENCE</div><h1>Study tracker</h1>
 <div class="numbers" id="totals" aria-live="polite"></div></div>
@@ -64,6 +73,7 @@
 <h2 id="consentTitle">Sync with your GitHub account</h2>
 <p>GitHub shares your identity and email with Supabase. The tracker requests no repository access.</p>
 <p>While signed in, edits to your checkmarks, lab status, notes and start date save to a private account record. Other learners cannot see it. The project administrator can access it.</p>
+<p>If you use the tutor, your question IDs, scores and timestamps sync separately. Your answers stay in the browser.</p>
 <p>Existing browser progress stays separate unless you choose to copy it. On a shared device, sign out when you finish.</p>
 <div class="controls"><button id="authorize" class="primary">Continue with GitHub</button><button id="cancelAuth">Cancel</button></div>
 </dialog>
@@ -76,4 +86,12 @@
 <p><button id="export" class="primary">Export progress</button> <button id="load">Import backup</button></p><input id="import" type="file" accept=".json,application/json" hidden>
 <small>Importing replaces your current checkmarks, dates and notes after confirmation. Your backup file contains your notes.</small>
 <p role="status" id="status"></p></dialog>
+<dialog id="tutorDialog" aria-labelledby="tutorTitle">
+<div class="tutorBar">
+<div class="tutorBrand"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 4h20v14H13l-6 5v-5H3zM8 9h10M8 13h6"/></svg><h2 id="tutorTitle">Socratic tutor</h2></div>
+<button id="tutorClose" aria-label="Close tutor">×</button></div>
+<div id="tutorPanel" tabindex="-1"></div>
+<div class="tutorFooter"><span id="tutorSave" role="status"></span><button id="tutorSync" hidden>Sync now</button><button id="tutorData">History &amp; backup</button></div>
+<input id="tutorFile" type="file" accept=".json,application/json" hidden>
+</dialog>
 </body></html>

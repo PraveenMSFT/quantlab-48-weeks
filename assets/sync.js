@@ -3,9 +3,8 @@
 // Each instance is bound to one verified GitHub session. Guest progress is
 // managed separately by the tracker, never read from here.
 (() => {
-  const prefix = "quantlab-48-weeks:sync:v1:";
-
-  function createSync({ auth, merge, storage, owner, onData, onState }) {
+  function createSync({ auth, merge, storage, owner, onData, onState, tutor=false }) {
+    const prefix = tutor ? "quantlab-48-weeks:tutor:v1:" : "quantlab-48-weeks:sync:v1:";
     if (typeof owner !== "string" || !owner.trim()) throw Error("Missing account ID.");
     const key = prefix + owner;
     let started = false, stopped = false, cached = Boolean(storage);
@@ -224,7 +223,17 @@
       return values;
     }
 
-    return { start, update, sync, resolve, stop, pending, differences };
+    // Tutor events only ever merge by ID. A blank practice session can safely
+    // start offline because run() must pull and union the server history before
+    // sending any edits. The original tracker never gets this fallback.
+    function practiseOffline() {
+      if (!tutor || stopped || !started || head || running) return false;
+      const blank = newAccount();
+      adopt(blank, blank.progress);
+      return true;
+    }
+    return { start, update, sync, resolve, stop, pending, differences,
+      ...(tutor ? {practiseOffline} : {}) };
   }
 
   createSync.createSync = createSync;

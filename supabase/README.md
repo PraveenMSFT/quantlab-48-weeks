@@ -2,6 +2,14 @@
 
 GitHub Pages serves the public tracker, guide and labs. Signing in is optional. Supabase Auth handles GitHub OAuth and Postgres stores each learner’s start date, checkmarks and notes. Course access and guest tracking work without a backend.
 
+## Tutor pilot
+
+After the original progress setup below, run the [tutor migration](migrations/202701010002_tutor.sql) **once** as the project database owner. An existing deployment only needs the new migration. Leave the original migration, GitHub provider, redirect URLs and progress records in place.
+
+Run [the complete tutor test](tests/tutor.sql) separately as the owner in one execution. Expect `QuantLab tutor isolation checks passed`. The script uses temporary identities inside a transaction and ends in `rollback`. If a check fails, roll back any open test transaction and investigate before relying on cloud results.
+
+The browser reads the signed-in learner's row in `public.quantlab_tutor` and posts validated event histories through `public.quantlab_tutor_save`. It uses the existing GitHub identity check. A stale version produces HTTP 409 so clients can fetch, merge by event ID and retry. Keep `quantlab_internal` private. No extra provider tokens are needed. See the [learner guide](../TUTOR.md) for guest and offline behaviour.
+
 ## Configure the services
 
 1. Create a dedicated hosted Supabase project. Enable the Data API for `public`. Keep `quantlab_internal` outside the exposed schemas. Run [the migration](migrations/202701010001_quantlab.sql) once as the database owner in the SQL Editor. It creates new objects and is not a reset script.

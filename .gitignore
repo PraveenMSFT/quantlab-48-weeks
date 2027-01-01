@@ -17,6 +17,7 @@ out/
 .DS_Store
 Thumbs.db
 quantlab-progress*.json
+quantlab-tutor*.json
 runs/
 data/private/
 *.pem

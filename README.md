@@ -4,6 +4,12 @@ Build and audit a financial research system over **48 weeks**, with five two-hou
 
 [Study guide](guide/QuantLab.pdf) · [Week 1](weeks/week-01/) · [First lab](weeks/week-01/lab.ipynb) · [Weekly directory](#weekly-directory) · [Study tracker](#study-tracker)
 
+## Socratic tutor pilot
+
+Open [Week 03](https://praveenmsft.github.io/quantlab-48-weeks/#week-03) and choose **Socratic tutor** to try the five-question diagnostic. Weeks **03, 06, 20, 24 and 30** include guided practice, transfer questions and spaced reviews. Browser practice is free. The optional VS Code discussion starts only when you send a prompt. Tutor results are separate from course progress.
+
+[Read the tutor guide](TUTOR.md) for the two-hour routine, notebook inspector, scoring and backup instructions.
+
 ## Start in VS Code
 
 1. If you already have the clone, use **File → Open Folder** on the directory containing this README. Otherwise select **Git: Clone** in the Command Palette and enter `https://github.com/PraveenMSFT/quantlab-48-weeks.git`. Anyone can read the public course. Use a personal fork to publish your own work.

@@ -14,6 +14,7 @@
   };
   const merge = window.QuantMerge, validate = merge.validate;
   const auth = window.QuantAuth(window.QuantLabCloud);
+  const tutor = window.QuantTutor?.create(auth);
   let data = merge.empty(), guest, account = null, engine = null;
   let loading = false, ready = true, dismissed = false, syncStatus = "";
   const warning = () => {
@@ -121,6 +122,7 @@
       '</h2><p>'+escape(w.goal)+'</p><div class="resources">'+link(base+"week.pdf","Study PDF","action primary")+
       '<a class="action" download="QuantLab-W'+id+'.ipynb" href="'+base+'lab.ipynb">Notebook ↓</a>'+
       link(repo+"/tree/main/"+base,"Weekly folder","action")+link(base+"README.md","Local notes","action")+
+      (tutor?.supports(w.n) ? '<button id="weekTutor">Socratic tutor</button>' : "")+
       '</div><div class="rowhead"><h2>Five sessions</h2><span id="daily">'+count(w.n)+'/5 done · 2 h each</span></div>'+
       w.days.map((d,i)=>'<div class="session'+(checks(w.n)[i]?' finished':'')+'">'+check(i)+
         '<div class="day">'+d.day.slice(0,3)+'<span>'+dateLabel(i)+'</span></div><div class="body"><label for="check'+i+'">'+
@@ -131,6 +133,7 @@
       '</div><label for="notes"><b>My notes</b></label><textarea id="notes" maxlength="10000" placeholder="What did you test? What would change your conclusion?"></textarea>'+
       '<div class="navweek"><button data-week="'+(w.n-1)+'" '+(w.n===1?"disabled":"")+'>← Previous</button>'+
       '<span class="count">'+id+' / 48</span><button data-week="'+(w.n+1)+'" '+(w.n===48?"disabled":"")+'>Next →</button></div>';
+    tutor?.select(w.n);
     byId("notes").value = data.weeks[w.n-1].notes;
     byId("notes").oninput = e => {data.weeks[w.n-1].notes=e.target.value;save();};
     byId("detail").querySelectorAll("[data-index]").forEach(box => box.onchange = () => {
@@ -224,6 +227,7 @@
   const visible = (id, show) => byId(id).hidden = !show;
   const say = (id, message) => byId(id).textContent = message;
   function guestMode(message = "", retry = false) {
+    tutor?.activate(null);
     loading = false;
     ready = true;
     account = engine = null;
@@ -311,6 +315,7 @@
 
   async function connect() {
     if (loading || account) return;
+    tutor?.pause();
     loading = true;
     lockInputs();
     visible("login",false);
@@ -328,6 +333,7 @@
     }
     if (!verified) return guestMode();
     account = verified;
+    tutor?.activate(account);
     loading = false;
     ready = false;
     dismissed = false;
@@ -390,7 +396,8 @@
   };
   byId("logout").onclick = async () => {
     if (loading || !account) return;
-    if (engine.pending() && !confirm("Discard unsynced edits and sign out? Cancel to sync or export a backup first.")) return;
+    if ((engine.pending() || tutor?.pending()) && !confirm("Discard unsynced edits and sign out? Cancel to sync or export a backup first.")) return;
+    tutor?.pause();
     loading = true;
     engine.stop();
     engine = account = null;
@@ -411,6 +418,7 @@
       "Signed out of this tab. The server could not confirm session revocation."); }
   };
   function refresh() {
+    if (!document.hidden && !loading) tutor?.refresh();
     if (!document.hidden && !loading && engine && !["auth","conflict"].includes(syncStatus)) engine.sync();
   }
   window.addEventListener("online",refresh);
@@ -422,7 +430,7 @@
   window.addEventListener("focus",refresh);
   document.addEventListener("visibilitychange",refresh);
   window.addEventListener("beforeunload",e => {
-    if (!loading && engine?.pending()) { e.preventDefault(); e.returnValue = true; }
+    if (!loading && (engine?.pending() || tutor?.pending())) { e.preventDefault(); e.returnValue = true; }
   });
   render();
   if (auth.available) {
@@ -430,5 +438,5 @@
     visible("hosted",false);
     setInterval(refresh,60000);
     connect();
-  }
+  } else tutor?.activate(null);
 })();

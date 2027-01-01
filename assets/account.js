@@ -6,6 +6,8 @@
   const HOME = "https://praveenmsft.github.io/quantlab-48-weeks/";
   const READ = "/rest/v1/quantlab_progress?select=progress,revision,updated_at";
   const SAVE = "/rest/v1/rpc/quantlab_save";
+  const TUTOR_READ = "/rest/v1/quantlab_tutor?select=progress,revision,updated_at";
+  const TUTOR_SAVE = "/rest/v1/rpc/quantlab_tutor_save";
   const TOKEN = "/auth/v1/token?grant_type=";
   const LOGOUT = "/auth/v1/logout?scope=local";
   const error = code => Object.assign(new Error(code), { code });
@@ -71,7 +73,7 @@
           redirect: "error", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer"
         });
         const status = response.status;
-        if (status === 409 && path === SAVE) throw error("conflict");
+        if (status === 409 && (path === SAVE || path === TUTOR_SAVE)) throw error("conflict");
         if (status === 401 || status === 403 ||
             (path.startsWith(TOKEN) && (status === 400 || status === 422))) throw error("auth");
         if (status >= 500 || status === 408 || status === 429) throw error("offline");
@@ -222,16 +224,16 @@
       return restoring;
     }
 
-    async function pull() {
-      const rows = await authorized(READ);
+    async function readRecord(path) {
+      const rows = await authorized(path);
       if (!Array.isArray(rows) || rows.length > 1 ||
           rows.some(row => !validRevision(row) || !row.progress)) throw error("service");
       return rows;
     }
 
-    async function push(payload, expected_revision) {
+    async function writeRecord(path, payload, expected_revision) {
       if (!Number.isSafeInteger(expected_revision) || expected_revision < 0) throw error("service");
-      const row = await authorized(SAVE, { payload, expected_revision });
+      const row = await authorized(path, { payload, expected_revision });
       if (!validRevision(row) || row.revision !== expected_revision + 1) throw error("service");
       return { revision: row.revision, updated_at: row.updated_at };
     }
@@ -244,7 +246,12 @@
       if (nonempty(token)) await request(LOGOUT, token);
     }
 
-    return Object.freeze({ available, login, restore, pull, push, logout });
+    function storeApi(readPath, writePath) {
+      return Object.freeze({pull:()=>readRecord(readPath),
+        push:(snapshot,revision)=>writeRecord(writePath,snapshot,revision)});
+    }
+    return Object.freeze({ available, login, restore, ...storeApi(READ,SAVE), logout,
+      tutor:storeApi(TUTOR_READ,TUTOR_SAVE) });
   }
 
   if (typeof window !== "undefined") window.QuantAuth = createAuth;

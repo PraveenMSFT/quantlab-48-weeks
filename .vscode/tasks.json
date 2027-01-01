@@ -15,6 +15,20 @@
       "problemMatcher": []
     },
     {
+      "label": "QuantLab: Inspect tutor lab",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "-B",
+        "tools/tutor_lab.py",
+        "${input:tutorWeek}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "QuantLab: Run SQL exercise",
       "type": "process",
       "command": "${command:python.interpreterPath}",
@@ -97,6 +111,19 @@
     }
   ],
   "inputs": [
+    {
+      "id": "tutorWeek",
+      "type": "pickString",
+      "description": "Inspect a saved tutor lab without running notebook cells",
+      "options": [
+        "3",
+        "6",
+        "20",
+        "24",
+        "30"
+      ],
+      "default": "3"
+    },
     {
       "id": "sqlWeek",
       "type": "pickString",
