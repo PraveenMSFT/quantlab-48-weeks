@@ -1,0 +1,10 @@
+# Run from this folder with docker compose run --rm lab
+# TODO: add an isolated volume for a persistence and restart experiment.
+services:
+  lab:
+    image: python:3.12-slim
+    network_mode: none
+    working_dir: /course
+    volumes:
+      - ../../:/course:ro
+    command: ["python", "tools/check_course.py", "--week", "2", "--run"]

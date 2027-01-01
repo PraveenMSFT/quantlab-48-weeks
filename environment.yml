@@ -1,0 +1,9 @@
+name: quantlab
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - jupyterlab
+  - ipykernel
+  - nbformat

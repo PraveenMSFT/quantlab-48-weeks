@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123531">
+<title>QuantLab | Study tracker</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/tracker.js"></script>
+</head>
+<body>
+<header><div class="container bar">
+<a href="#week-01" class="brand"><svg width="33" height="33" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#c5f278"/><path d="M6 22L12 12l5 6 9-11M7 26h18" fill="none" stroke="#153931" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="21" r="2" fill="#153931"/></svg>QuantLab</a>
+<nav aria-label="Course resources"><a href="guide/QuantLab.pdf" target="_blank" rel="noopener">Study guide ↗</a><a href="https://github.com/PraveenMSFT/quantlab-48-weeks" target="_blank" rel="noopener">GitHub ↗</a><button id="backup">Progress &amp; backup</button></nav>
+</div></header>
+<noscript>Enable JavaScript to track the course. The weekly PDFs and notebooks work independently.</noscript>
+<main class="container">
+<section class="summary">
+<div><div class="kicker">AGENTIC QUANTITATIVE INTELLIGENCE</div><h1>Study tracker</h1>
+<div class="numbers" id="totals" aria-live="polite"></div></div>
+<div class="completion"><div id="ring"><b id="percent">0%</b></div><button id="resume" class="primary">Continue →</button></div>
+</section>
+<section class="map" aria-label="48-week map">
+<div id="timeline"></div><div class="legend"><span>48 weeks</span><span><i></i>In progress</span><span><i></i>Complete</span><span id="saved">Saved on this device</span></div>
+</section>
+<div class="grid">
+<aside>
+<div class="sidehead"><h2>Weekly plan</h2><span id="matches"></span></div>
+<input type="search" id="search" aria-label="Search by week or topic" placeholder="Search weeks and topics">
+<select id="filter" aria-label="Filter by progress"><option value="all">All weeks</option><option value="open">Incomplete</option><option value="progress">In progress</option><option value="done">Completed</option></select>
+<div id="weeklist"></div>
+</aside>
+<article id="detail" aria-label="Selected week"></article>
+</div>
+</main>
+<footer class="container">QuantLab · Simulation only. Checkmarks and notes stay in the current browser. Export a backup before switching devices or moving to GitHub Pages.</footer>
+<dialog id="settings">
+<div class="sidehead"><h2>Progress &amp; backup</h2><button id="close" aria-label="Close dialog">×</button></div>
+<p>The percentage counts 240 sessions. A finished week includes its lab. Hours reflect the scheduled time for completed sessions.</p>
+<label for="start">Week 1 starts on a Monday</label>
+<input type="date" id="start"><small>Changing dates shifts this tracker only. PDF dates keep the original calendar.</small>
+<p><button id="export" class="primary">Export progress</button> <button id="load">Import backup</button></p><input id="import" type="file" accept=".json,application/json" hidden>
+<small>Importing replaces your current checkmarks, dates and notes after confirmation. Your backup file contains your notes.</small>
+<p role="status" id="status"></p></dialog>
+</body></html>

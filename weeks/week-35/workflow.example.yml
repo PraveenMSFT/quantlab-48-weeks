@@ -1,0 +1,12 @@
+# Inert example. Keep manual dispatch and read-only access during the exercise.
+name: QuantLab replay
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_course.py --week 35 --run
+      # TODO: add the run key, duplicate-run guard and a synthetic failure drill.
